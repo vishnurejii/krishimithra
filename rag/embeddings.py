@@ -15,7 +15,16 @@ VECTOR_DIM = 1536
 
 class EmbeddingGenerator:
     def __init__(self):
-        self.api_key = GEMINI_API_KEY
+        pass
+
+    @property
+    def api_key(self) -> str:
+        """Dynamically check for GEMINI_API_KEY from environment or .env file."""
+        import os
+        from dotenv import load_dotenv
+        from core.config import BASE_DIR
+        load_dotenv(BASE_DIR / ".env", override=True)
+        return os.getenv("GEMINI_API_KEY", "").strip()
 
     def generate_embedding(self, text: str) -> List[float]:
         """

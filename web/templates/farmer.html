@@ -129,7 +129,10 @@
               <div style="font-size: 0.75rem; color: #a7f3d0;">Verified citations & guidelines</div>
             </div>
           </div>
-          <span class="badge" style="background: rgba(255,255,255,0.2); color: white;">Online</span>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <button id="chatExpandBtn" class="chat-header-btn" title="Toggle Fullscreen/Wide View">⛶ Wide View</button>
+            <span class="badge" style="background: rgba(255,255,255,0.2); color: white;">Online</span>
+          </div>
         </div>
 
         <div id="chatMessagesContainer" class="chat-messages">
@@ -149,5 +152,16 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="/static/js/farmer.js?v=2.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>
+  if (typeof mermaid !== 'undefined') {
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'neutral',
+      securityLevel: 'loose',
+      fontFamily: 'Inter, -apple-system, sans-serif'
+    });
+  }
+</script>
+<script src="/static/js/farmer.js?v=3.0"></script>
 {% endblock %}

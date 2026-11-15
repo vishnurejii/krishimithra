@@ -264,11 +264,26 @@ function setupEligibilityForm() {
   });
 }
 
-// Chat Assistant Widget
+// Multi-turn Conversational Memory
+let conversationHistory = [];
+
+// Chat Assistant Widget Setup
 function setupChatWidget() {
   const sendBtn = document.getElementById("chatSendBtn");
   const input = document.getElementById("chatInputField");
+  const expandBtn = document.getElementById("chatExpandBtn");
   
+  if (expandBtn) {
+    expandBtn.addEventListener("click", () => {
+      const chatWin = document.querySelector(".chat-window");
+      if (chatWin) {
+        chatWin.classList.toggle("chat-expanded");
+        const isExp = chatWin.classList.contains("chat-expanded");
+        expandBtn.textContent = isExp ? "✕ Close Wide View" : "⛶ Wide View";
+      }
+    });
+  }
+
   if (!sendBtn || !input) return;
   
   sendBtn.addEventListener("click", () => {
@@ -286,23 +301,91 @@ function setupChatWidget() {
   });
 }
 
-function addChatMessage(text, sender) {
+function renderBotMessageHtml(text) {
+  if (!text) return "";
+
+  // 1. Extract and preserve mermaid blocks
+  const mermaidBlocks = [];
+  let processed = text.replace(/```mermaid([\s\S]*?)```/g, (match, code) => {
+    const idx = mermaidBlocks.length;
+    mermaidBlocks.push(code.trim());
+    return `%%%MERMAID_${idx}%%%`;
+  });
+
+  // 2. Headings
+  processed = processed.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+  processed = processed.replace(/^#### (.*$)/gim, '<h4>$1</h4>');
+
+  // Bold
+  processed = processed.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  
+  // Links [text](url) -> Button or Link
+  processed = processed.replace(/\[([^\]]+)\]\((https?:\/\/[^\)]+)\)/g, (match, label, url) => {
+    if (label.includes("അപേക്ഷിക്കൂ") || label.includes("Apply Online") || label.includes("Portal")) {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="portal-apply-btn">${label}</a>`;
+    }
+    return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="color:#059669; font-weight:700;">${label}</a>`;
+  });
+
+  // Horizontal rules
+  processed = processed.replace(/^---$/gim, '<hr style="border:none; border-top:1px dashed #cbd5e1; margin:1rem 0;">');
+
+  // Line breaks
+  processed = processed.replace(/\n/g, '<br>');
+
+  // 3. Re-inject mermaid blocks
+  mermaidBlocks.forEach((code, idx) => {
+    const htmlBlock = `
+      <div class="mermaid-wrapper">
+        <div class="mermaid">${code}</div>
+      </div>
+    `;
+    processed = processed.replace(`%%%MERMAID_${idx}%%%`, htmlBlock);
+  });
+
+  return processed;
+}
+
+function addChatMessage(content, sender, isRawHtml = false) {
   const container = document.getElementById("chatMessagesContainer");
   const msgDiv = document.createElement("div");
   msgDiv.className = `message message-${sender}`;
-  msgDiv.innerHTML = text.replace(/\n/g, "<br>");
+  
+  if (isRawHtml) {
+    msgDiv.innerHTML = content;
+  } else {
+    msgDiv.innerHTML = renderBotMessageHtml(content);
+  }
+  
   container.appendChild(msgDiv);
   container.scrollTop = container.scrollHeight;
+
+  // Render Mermaid diagrams dynamically if available
+  if (sender === 'bot' && window.mermaid) {
+    try {
+      const mermaidElements = msgDiv.querySelectorAll('.mermaid');
+      if (mermaidElements.length > 0) {
+        window.mermaid.run({ nodes: mermaidElements });
+      }
+    } catch (err) {
+      console.warn("Mermaid rendering warning:", err);
+    }
+  }
 }
 
 async function queryAssistant(query) {
   const container = document.getElementById("chatMessagesContainer");
   
+  // Track user message in conversation history
+  conversationHistory.push({ role: 'user', content: query });
+
   // Loading placeholder
   const loadingDiv = document.createElement("div");
   loadingDiv.className = "message message-bot";
   loadingDiv.id = "chatLoadingMsg";
-  loadingDiv.textContent = currentLang === 'ml' ? "പരിശോധിക്കുന്നു..." : "Consulting official government guidelines...";
+  loadingDiv.innerHTML = currentLang === 'ml' 
+    ? "🌾 ഔദ്യോഗിക സർക്കാർ മാർഗ്ഗരേഖകൾ പരിശോധിക്കുന്നു..." 
+    : "🌾 Consulting verified government scheme orders & guidelines...";
   container.appendChild(loadingDiv);
   container.scrollTop = container.scrollHeight;
   
@@ -310,30 +393,38 @@ async function queryAssistant(query) {
     const resp = await fetch("/api/chat/ask/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: query, language: currentLang })
+      body: JSON.stringify({ 
+        query: query, 
+        language: currentLang,
+        history: conversationHistory.slice(-8)
+      })
     });
     const data = await resp.json();
     loadingDiv.remove();
     
     if (data.status === "success") {
       const res = data.response;
-      let html = res.answer.replace(/\n/g, "<br>");
+      
+      // Save assistant answer in history for continuous conversation
+      conversationHistory.push({ role: 'assistant', content: res.answer });
+      
+      let formattedHtml = renderBotMessageHtml(res.answer);
       
       if (res.citations && res.citations.length > 0) {
-        html += `<div class="citation-box"><strong>Official Citation:</strong><br>`;
-        html += res.citations.map(c => `
-          &bull; ${c.source_document} (Page ${c.page_number}) &mdash; <a href="${c.source_url}" target="_blank" style="color:#059669;">Official Document</a> (Verified: ${c.verified_at})
+        formattedHtml += `<div class="citation-box"><strong>🏛️ Official Government Citations:</strong><br>`;
+        formattedHtml += res.citations.map(c => `
+          &bull; <strong>${c.scheme_name}</strong>: ${c.source_document} (Page ${c.page_number}) &mdash; <a href="${c.source_url}" target="_blank" style="color:#059669; font-weight:700;">Verified Document</a> (Updated: ${c.verified_at})
         `).join("<br>");
-        html += `</div>`;
+        formattedHtml += `</div>`;
       }
       
-      addChatMessage(html, 'bot');
+      addChatMessage(formattedHtml, 'bot', true);
     } else {
-      addChatMessage("Sorry, I could not retrieve details at this moment.", 'bot');
+      addChatMessage("ക്ഷമിക്കണം, വിവരങ്ങൾ കണ്ടെത്താനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.", 'bot');
     }
   } catch (err) {
     loadingDiv.remove();
-    addChatMessage(`Error: ${err}`, 'bot');
+    addChatMessage(`Connection error: ${err}`, 'bot');
   }
 }
 

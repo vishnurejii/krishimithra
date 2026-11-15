@@ -20,8 +20,14 @@ DATABASE_URL = os.getenv(
 
 # AI / LLM Configuration
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")  # "gemini", "llama", "ollama", "groq"
 LLM_MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+
+# LLaMA Configuration (Local Ollama or Cloud Groq)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 # Crawler settings
 CRAWLER_USER_AGENT = (

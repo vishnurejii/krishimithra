@@ -176,17 +176,18 @@ def api_evaluate_eligibility(request):
 
 @csrf_exempt
 def api_chat_ask(request):
-    """Handles questions submitted to the RAG AI Farmer Assistant."""
+    """Handles questions submitted to the RAG AI Farmer Assistant with multi-turn history."""
     if request.method != "POST":
         return JsonResponse({"error": "POST required"}, status=405)
     try:
         data = json.loads(request.body)
         query = data.get("query", "").strip()
         language = data.get("language", "en")
+        history = data.get("history", [])
         if not query:
             return JsonResponse({"status": "error", "message": "Query cannot be empty"}, status=400)
 
-        res = assistant.answer_question(query, language=language)
+        res = assistant.answer_question(query, language=language, history=history)
         return JsonResponse({"status": "success", "response": res})
     except Exception as e:
         return JsonResponse({"status": "error", "message": str(e)}, status=500)

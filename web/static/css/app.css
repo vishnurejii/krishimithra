@@ -484,6 +484,109 @@ body {
   border-bottom-left-radius: 4px;
 }
 
+/* Enhanced Bot Markdown & Components */
+.message-bot h3 {
+  font-size: 1.15rem;
+  color: #065f46;
+  margin: 0.75rem 0 0.35rem 0;
+  font-weight: 800;
+  border-bottom: 2px solid #a7f3d0;
+  padding-bottom: 0.25rem;
+}
+
+.message-bot h4 {
+  font-size: 1rem;
+  color: #0f172a;
+  margin: 0.65rem 0 0.25rem 0;
+  font-weight: 700;
+}
+
+.message-bot ul, .message-bot ol {
+  margin: 0.5rem 0 0.75rem 1.25rem;
+  padding-left: 0.5rem;
+}
+
+.message-bot li {
+  margin-bottom: 0.35rem;
+}
+
+.message-bot strong {
+  color: #047857;
+}
+
+/* Flowchart Mermaid Container */
+.mermaid-wrapper {
+  margin: 0.85rem 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Official Portal Apply Button */
+.portal-apply-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #059669, #047857);
+  color: #ffffff !important;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-full);
+  text-decoration: none;
+  margin-top: 0.5rem;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+  transition: all 0.2s ease;
+}
+
+.portal-apply-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(5, 150, 105, 0.45);
+}
+
+.chat-header-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.chat-header-btn:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.chat-window.chat-expanded {
+  position: fixed;
+  top: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92vw;
+  max-width: 1050px;
+  height: 94vh;
+  z-index: 9999;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+  animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: translate(-50%, 20px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
 .citation-box {
   background: rgba(255, 255, 255, 0.9);
   border: 1px solid #cbd5e1;
