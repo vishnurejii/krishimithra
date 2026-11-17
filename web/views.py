@@ -14,6 +14,7 @@ from crawler.discovery_engine import DiscoveryEngine
 from eligibility.models import FarmerInputProfile
 from eligibility.checker import EligibilityChecker
 from rag.assistant import FarmerAssistant
+from pest_detection.detector import PestDetector
 from core.database import get_connection
 from core.logger import get_logger
 
@@ -25,10 +26,15 @@ coverage_engine = SchemeCoverageMatrix(registry)
 eligibility_checker = EligibilityChecker()
 assistant = FarmerAssistant()
 discovery_engine = DiscoveryEngine(registry)
+pest_detector = PestDetector()
 
 def farmer_portal_view(request):
     """Renders the mobile-first, accessible Farmer Portal."""
     return render(request, "farmer.html")
+
+def pest_detection_view(request):
+    """Renders the AI Pest & Crop Disease Diagnosis page (Crop Doctor)."""
+    return render(request, "pest_detection.html")
 
 def admin_dashboard_view(request):
     """Renders the comprehensive KrishiMitra Admin Dashboard."""
@@ -276,3 +282,33 @@ def api_admin_trigger_crawl(request):
         return JsonResponse({"status": "success", "department_id": dept_id, "discovered_count": len(discovered)})
     except Exception as e:
         return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+@csrf_exempt
+def api_pest_detect(request):
+    """Diagnoses pest and crop disease from uploaded photo."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error", "message": "POST required"}, status=405)
+
+    image_file = request.FILES.get("image")
+    if not image_file:
+        return JsonResponse({"status": "error", "message": "No image uploaded. Please upload a clear photo of the infected crop or pest."}, status=400)
+
+    try:
+        image_bytes = image_file.read()
+        filename = image_file.name or "crop_image.jpg"
+        result = pest_detector.predict(image_bytes, filename=filename)
+        return JsonResponse(result)
+    except Exception as e:
+        logger.error(f"Error during pest detection: {e}")
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+def api_pest_model_status(request):
+    """Returns current status of custom user model weights."""
+    model_file = pest_detector._discover_model_file()
+    return JsonResponse({
+        "status": "success",
+        "has_custom_model": model_file is not None,
+        "model_file_name": model_file.name if model_file else None,
+        "model_type": pest_detector.model_type,
+        "models_dir": str(pest_detector.model_path.parent if pest_detector.model_path else "models")
+    })

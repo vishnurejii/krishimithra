@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Crop Doctor - AI Pest & Disease Detection | KrishiMitra AI{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section" style="padding-bottom: 3.5rem;">
+  <div style="max-width: 800px; margin: 0 auto; position: relative; z-index: 2;">
+    <h1 id="pestHeroTitle" style="font-size: 2.2rem; font-weight: 800; margin-bottom: 0.75rem;">
+      🔬 Crop Doctor: AI Pest & Disease Diagnosis
+    </h1>
+    <p id="pestHeroDesc" style="font-size: 1.05rem; opacity: 0.95; line-height: 1.6; margin-bottom: 1.5rem;">
+      Photograph or upload any infected leaf, fruit, or pest. Diagnose crop diseases with Kerala Agricultural University (KAU) remedies and claim government plant protection subsidies.
+    </p>
+  </div>
+</section>
+
+<!-- Main Container -->
+<main class="main-container">
+
+  <!-- Model Status Banner -->
+  <div id="modelStatusBanner" class="model-banner">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <span style="font-size: 1.25rem;">📦</span>
+      <div>
+        <strong id="modelStatusTitle">Model Container Ready</strong>
+        <div id="modelStatusText" style="font-size: 0.8rem; opacity: 0.9;">
+          Waiting for user model weights. Drop your <code>.pt</code>, <code>.onnx</code>, or <code>.h5</code> file in <code>./models/</code> to activate.
+        </div>
+      </div>
+    </div>
+    <span id="modelStatusPill" class="badge" style="background: #dbeafe; color: #1e40af;">Ready for Model</span>
+  </div>
+
+  <div class="pest-grid">
+    <!-- Left Column: Image Upload & Camera Capture -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <h3 class="card-title" id="uploadCardTitle">📸 Upload or Photograph Crop</h3>
+        <span class="badge badge-active">Live Scanner</span>
+      </div>
+
+      <!-- Drag & Drop Zone -->
+      <div id="dropZone" class="drop-zone">
+        <div class="drop-zone-icon">🍃</div>
+        <h4 style="font-size: 1.1rem; font-weight: 700; color: #1e293b; margin-bottom: 0.25rem;" id="dropTitle">
+          Drag & Drop Crop Photo Here
+        </h4>
+        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;" id="dropSubtitle">
+          Supports JPG, PNG, WEBP (Clear close-up of leaf or pest recommended)
+        </p>
+
+        <div class="camera-action-bar">
+          <button type="button" id="browseBtn" class="btn-primary" style="padding: 0.6rem 1.25rem; font-size: 0.85rem;">
+            📁 Choose Image
+          </button>
+          <button type="button" id="cameraBtn" class="btn-secondary">
+            📷 Take Photo (Camera)
+          </button>
+        </div>
+
+        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display: none;">
+      </div>
+
+      <!-- Preview Container -->
+      <div id="previewContainer" class="preview-container">
+        <img id="previewImage" class="preview-img" alt="Crop Preview">
+        <div style="margin-top: 1rem; display: flex; gap: 0.75rem; justify-content: center;">
+          <button type="button" id="analyzeBtn" class="btn-primary" style="padding: 0.75rem 2rem;">
+            🔍 Diagnose Pest / Disease
+          </button>
+          <button type="button" id="clearBtn" class="btn-secondary">
+            ✕ Clear Photo
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Guidance -->
+      <div style="margin-top: 1.5rem; padding: 1rem; background: #f8fafc; border-radius: var(--radius-md); font-size: 0.85rem; color: #475569;">
+        <strong>💡 Tips for best detection accuracy:</strong>
+        <ul style="margin-top: 0.35rem; padding-left: 1.2rem; line-height: 1.5;">
+          <li>Focus closely on the affected leaf, borer hole, or insect.</li>
+          <li>Ensure good natural daylight and avoid shadows or blur.</li>
+          <li>Include both healthy and discolored parts for comparison.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Right Column: Diagnosis & Treatment Results -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <h3 class="card-title" id="resultsCardTitle">📋 Diagnosis & KAU Treatment Plan</h3>
+        <span id="resultBadgePlaceholder" class="badge" style="background: #e2e8f0; color: #475569;">Awaiting Scan</span>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyResultBox" style="text-align: center; padding: 3rem 1.5rem; color: #64748b;">
+        <div style="font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.5;">🔬</div>
+        <h4 style="font-size: 1.1rem; color: #334155; margin-bottom: 0.5rem;" id="emptyTitle">No Crop Scanned Yet</h4>
+        <p style="font-size: 0.85rem; max-width: 340px; margin: 0 auto;" id="emptyDesc">
+          Upload an image of your damaged crop or pest on the left and click "Diagnose" to view immediate KAU scientific remedies and government relief schemes.
+        </p>
+      </div>
+
+      <!-- Loading State -->
+      <div id="loadingResultBox" style="display: none; text-align: center; padding: 3.5rem 1.5rem;">
+        <div class="voice-btn recording" style="margin: 0 auto 1.25rem; width: 56px; height: 56px; font-size: 1.5rem;">🔍</div>
+        <h4 style="font-size: 1.15rem; color: #065f46; font-weight: 700;" id="loadingText">Analyzing image with AI vision...</h4>
+        <p style="font-size: 0.85rem; color: #64748b; margin-top: 0.5rem;">Checking symptoms against KAU pest database & Kerala schemes...</p>
+      </div>
+
+      <!-- Populated Results State -->
+      <div id="populatedResultBox" style="display: none;">
+        <!-- Header with Name & Confidence -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem;">
+          <div>
+            <h3 id="resPestName" style="font-size: 1.35rem; color: #065f46; font-weight: 800; margin-bottom: 0.25rem;">Pest Name</h3>
+            <div id="resMalayalamName" style="font-size: 1rem; color: #047857; font-weight: 600;">മലയാളം പേര്</div>
+            <div id="resScientificName" style="font-size: 0.85rem; color: #64748b; font-style: italic; margin-top: 0.2rem;">Scientific Name</div>
+          </div>
+          <div style="text-align: right;">
+            <div id="resConfidence" style="font-size: 1.5rem; font-weight: 800; color: #059669;">95%</div>
+            <span id="resSeverityBadge" class="diagnosis-badge badge-high">High Severity</span>
+          </div>
+        </div>
+
+        <!-- Target Crop -->
+        <div style="margin-top: 1rem; font-size: 0.9rem;">
+          <strong style="color: #334155;">Primary Host Crop:</strong> <span id="resCrop" style="font-weight: 600; color: #065f46;">Paddy</span>
+        </div>
+
+        <!-- Symptoms Checklist -->
+        <div class="treatment-box" style="margin-top: 1rem; background: #fffbeb; border-color: #fde68a;">
+          <h4 style="color: #92400e;">⚠️ Observed Symptoms (ലക്ഷണങ്ങൾ)</h4>
+          <ul id="resSymptomsList"></ul>
+        </div>
+
+        <!-- Organic & Cultural Management -->
+        <div class="treatment-box">
+          <h4 style="color: #166534;">🌱 Eco-Friendly & Organic Controls (ജൈവ നിയന്ത്രണം)</h4>
+          <ul id="resOrganicList"></ul>
+        </div>
+
+        <!-- Chemical Control (KAU Approved) -->
+        <div class="treatment-box">
+          <h4 style="color: #1e3a8a;">🧪 KAU Scientific Chemical Controls (രാസ നിയന്ത്രണം)</h4>
+          <ul id="resChemicalList"></ul>
+        </div>
+
+        <!-- Eligible Kerala Government Subsidies & Relief -->
+        <div class="scheme-relief-card">
+          <div class="scheme-relief-title">
+            <span>🏛️</span>
+            <span>Available Government Subsidies & Pest Relief</span>
+          </div>
+          <p style="font-size: 0.85rem; color: #166534; margin-bottom: 0.75rem;">
+            You can claim direct assistance for plant protection chemicals or crop loss from your local Krishi Bhavan:
+          </p>
+          <div id="resSchemesContainer"></div>
+        </div>
+
+        <!-- Quick Ask Chatbot Button -->
+        <div style="margin-top: 1.5rem; text-align: center;">
+          <button type="button" id="askAssistantAboutPestBtn" class="btn-primary" style="background: linear-gradient(135deg, #047857, #065f46); width: 100%;">
+            💬 Ask KrishiMitra AI Assistant More About This Pest
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/pest_detection.js?v=1.0"></script>
+{% endblock %}
