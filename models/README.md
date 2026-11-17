@@ -22,3 +22,4 @@ If your model requires an external class labels list, place a `labels.txt` or `c
 ```
 
 The system automatically detects any model placed in this folder and hot-reloads it without requiring a server restart!
+
