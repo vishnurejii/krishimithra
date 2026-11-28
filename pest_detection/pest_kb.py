@@ -232,3 +232,4 @@ PEST_DATABASE: Dict[str, Dict[str, Any]] = {
 def get_pest_info(pest_key: str) -> Dict[str, Any]:
     """Retrieves pest information from KB by key, or returns healthy plant fallback."""
     return PEST_DATABASE.get(pest_key, PEST_DATABASE["healthy_crop"])
+

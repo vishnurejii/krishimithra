@@ -15,6 +15,7 @@ from eligibility.models import FarmerInputProfile
 from eligibility.checker import EligibilityChecker
 from rag.assistant import FarmerAssistant
 from pest_detection.detector import PestDetector
+from crop_recommendation import crop_recommender
 from core.database import get_connection
 from core.logger import get_logger
 
@@ -33,6 +34,12 @@ def farmer_portal_view(request):
     return render(request, "farmer.html")
 
 def pest_detection_view(request):
+    """Renders the AI Crop Doctor & Pest Detection page."""
+    return render(request, "pest_detection.html")
+
+def crop_recommendation_view(request):
+    """Renders the AI Crop Recommendation page powered by Model B."""
+    return render(request, "crop_recommendation.html")
     """Renders the AI Pest & Crop Disease Diagnosis page (Crop Doctor)."""
     return render(request, "pest_detection.html")
 
@@ -70,7 +77,8 @@ def api_schemes_list(request):
                         MAX(b.max_assistance_limit) as max_assistance_limit,
                         COALESCE(ARRAY_AGG(DISTINCT sc.crop_name) FILTER (WHERE sc.crop_name IS NOT NULL), '{}') as crops,
                         COALESCE(ARRAY_AGG(DISTINCT sd.district_name) FILTER (WHERE sd.district_name IS NOT NULL), '{}') as districts,
-                        BOOL_OR(COALESCE(sd.is_statewide, FALSE)) as has_statewide
+                        BOOL_OR(COALESCE(sd.is_statewide, FALSE)) as has_statewide,
+                        COALESCE((SELECT ARRAY_AGG(DISTINCT document_name) FROM application_guidelines WHERE scheme_id = s.id), '{}') as required_documents
                     FROM schemes s
                     LEFT JOIN government_departments d ON s.department_id = d.id
                     LEFT JOIN scheme_benefits b ON s.id = b.scheme_id
@@ -107,6 +115,10 @@ def api_schemes_list(request):
                     if r["max_assistance_limit"]:
                         b_str += f" (Max Rs {r['max_assistance_limit']})"
 
+                    docs = r.get("required_documents") or []
+                    if not docs:
+                        docs = ["Aadhaar Card", "Current Land Tax Receipt", "Bank Passbook Copy"]
+
                     schemes.append({
                         "id": r["id"],
                         "name": r["name"],
@@ -118,6 +130,7 @@ def api_schemes_list(request):
                         "benefits_summary": b_str,
                         "portal_url": r["official_portal_url"],
                         "crops": crops,
+                        "required_documents": docs,
                         "last_verified": str(r["last_verified_at"] or "")
                     })
     except Exception as e:
@@ -216,8 +229,8 @@ def api_admin_metrics(request):
                 cur.execute("SELECT count(*) as total FROM schemes WHERE status = 'EXPIRED';")
                 expired_schemes = cur.fetchone()["total"]
 
-                # Recent documents
-                cur.execute("SELECT title, original_url, doc_type, processing_status, created_at FROM scheme_documents ORDER BY created_at DESC LIMIT 5;")
+                # Recent documents (Top 50 discovered circulars and guidelines)
+                cur.execute("SELECT title, original_url, doc_type, processing_status, created_at FROM scheme_documents ORDER BY created_at DESC LIMIT 50;")
                 recent_docs = [dict(r) for r in cur.fetchall()]
 
                 return JsonResponse({
@@ -312,3 +325,47 @@ def api_pest_model_status(request):
         "model_type": pest_detector.model_type,
         "models_dir": str(pest_detector.model_path.parent if pest_detector.model_path else "models")
     })
+
+@csrf_exempt
+def api_crop_recommend(request):
+    """Executes Crop Recommendation Model B inference."""
+    if request.method != "POST":
+        return JsonResponse({"status": "error", "message": "POST required"}, status=405)
+    try:
+        data = json.loads(request.body)
+        nitrogen = float(data.get("nitrogen", 80.0))
+        phosphorus = float(data.get("phosphorus", 45.0))
+        potassium = float(data.get("potassium", 50.0))
+        temperature = float(data.get("temperature", 28.0))
+        humidity = float(data.get("humidity", 75.0))
+        ph = float(data.get("ph", 6.5))
+        soil_type = str(data.get("soil_type", "laterite soil"))
+        season = str(data.get("season", "kharif"))
+        water_source = str(data.get("water_source", "rainfed"))
+        top_k = int(data.get("top_k", 5))
+
+        result = crop_recommender.recommend(
+            nitrogen=nitrogen,
+            phosphorus=phosphorus,
+            potassium=potassium,
+            temperature=temperature,
+            humidity=humidity,
+            ph=ph,
+            soil_type=soil_type,
+            season=season,
+            water_source=water_source,
+            top_k=top_k
+        )
+        return JsonResponse(result)
+    except Exception as e:
+        logger.error(f"Crop recommendation error: {e}")
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)
+
+def api_crop_metadata(request):
+    """Returns Model B metadata, district presets, and valid feature categories."""
+    try:
+        meta = crop_recommender.get_metadata()
+        return JsonResponse({"status": "success", "metadata": meta})
+    except Exception as e:
+        logger.error(f"Crop metadata error: {e}")
+        return JsonResponse({"status": "error", "message": str(e)}, status=500)

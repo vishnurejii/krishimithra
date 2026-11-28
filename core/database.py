@@ -259,18 +259,162 @@ CREATE INDEX IF NOT EXISTS idx_content_doc ON extracted_document_content(documen
 
 import socket
 import time
+import urllib.request
+import urllib.parse
+import json
+from typing import Any, List, Dict, Optional
 
-def get_connection(retries: int = 4, backoff: float = 1.5):
-    """Returns a new psycopg connection with dictionary row factory and retry resilience."""
-    last_err = None
-    for attempt in range(retries):
+# Neon HTTP API Configuration
+_NEON_HTTP_ENDPOINT = "https://api.c-16.us-east-1.aws.neon.tech/sql"
+_NEON_APP_NAME = "pkg%3Anpm%2F%2540neondatabase%2Fserverless%401.2.1"
+_NEON_CONN_STR = f"{DATABASE_URL}&application_name={_NEON_APP_NAME}" if "application_name" not in DATABASE_URL else DATABASE_URL
+
+# Flag indicating whether to use Neon HTTP SQL over port 443
+_USE_NEON_HTTP: Optional[bool] = None
+
+class NeonHttpCursor:
+    """DB-API 2.0 compatible cursor over Neon Serverless HTTP API."""
+    def __init__(self, endpoint_url: str, conn_str: str):
+        self.endpoint_url = endpoint_url
+        self.conn_str = conn_str
+        self._rows: List[Dict[str, Any]] = []
+        self._idx = 0
+        self.rowcount = 0
+
+    def execute(self, sql: str, params: Optional[Any] = None):
+        sql_clean = sql.strip()
+        if params is not None and not isinstance(params, (list, tuple)):
+            params = [params]
+
+        formatted_params = []
+        if params:
+            parts = sql_clean.split("%s")
+            new_query = []
+            for i, part in enumerate(parts):
+                new_query.append(part)
+                if i < len(parts) - 1:
+                    new_query.append(f"${i + 1}")
+            query_str = "".join(new_query)
+            if query_str.endswith(";"):
+                query_str = query_str[:-1]
+            formatted_params = list(params)
+        else:
+            query_str = sql_clean
+
+        body = json.dumps({
+            "query": query_str,
+            "params": formatted_params
+        }).encode("utf-8")
+
+        headers = {
+            "Content-Type": "application/json",
+            "Neon-Connection-String": self.conn_str,
+            "Neon-Raw-Text-Output": "true",
+            "Neon-Array-Mode": "false"
+        }
+
+        req = urllib.request.Request(self.endpoint_url, data=body, headers=headers)
         try:
-            return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                self._rows = data.get("rows", [])
+                self._idx = 0
+                self.rowcount = data.get("rowCount", len(self._rows))
+        except urllib.error.HTTPError as e:
+            err_msg = e.read().decode("utf-8", errors="ignore")
+            logger.error(f"Neon HTTP SQL Error ({e.code}): {err_msg} for query: {query_str[:120]}")
+            raise Exception(f"Neon HTTP SQL Error ({e.code}): {err_msg}")
         except Exception as e:
-            last_err = e
-            if attempt < retries - 1:
-                time.sleep(backoff * (1.5 ** attempt))
-    raise last_err
+            logger.error(f"Neon HTTP connection error: {e}")
+            raise e
+
+        return self
+
+    def fetchone(self) -> Optional[Dict[str, Any]]:
+        if self._idx < len(self._rows):
+            row = self._rows[self._idx]
+            self._idx += 1
+            return row
+        return None
+
+    def fetchall(self) -> List[Dict[str, Any]]:
+        rows = self._rows[self._idx:]
+        self._idx = len(self._rows)
+        return rows
+
+    def close(self):
+        self._rows = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+
+
+class NeonHttpConnection:
+    """DB-API 2.0 compatible connection wrapper over Neon Serverless HTTP API."""
+    def __init__(self, endpoint_url: str = _NEON_HTTP_ENDPOINT, conn_str: str = _NEON_CONN_STR):
+        self.endpoint_url = endpoint_url
+        self.conn_str = conn_str
+
+    def cursor(self):
+        return NeonHttpCursor(self.endpoint_url, self.conn_str)
+
+    def commit(self):
+        pass
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+
+
+def _check_tcp_port_5432(timeout: float = 0.5) -> bool:
+    """Quickly probes whether TCP port 5432 is open or blocked by network/firewall."""
+    try:
+        parsed = urllib.parse.urlparse(DATABASE_URL)
+        host = parsed.hostname or "ep-aged-river-bcylj3c7.c-16.us-east-1.aws.neon.tech"
+        port = parsed.port or 5432
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(timeout)
+            s.connect((host, port))
+            return True
+    except Exception:
+        return False
+
+
+def get_connection(retries: int = 2, backoff: float = 1.0):
+    """
+    Returns an active database connection. Automatically detects whether raw TCP 5432
+    is available, falling back to low-latency Neon HTTP SQL over port 443 if blocked.
+    """
+    global _USE_NEON_HTTP
+
+    if _USE_NEON_HTTP is None:
+        if not _check_tcp_port_5432(0.5):
+            logger.info("TCP port 5432 unreachable (outbound firewall). Using Neon HTTP SQL (port 443).")
+            _USE_NEON_HTTP = True
+        else:
+            _USE_NEON_HTTP = False
+
+    if _USE_NEON_HTTP:
+        return NeonHttpConnection()
+
+    # Try TCP psycopg connection with quick fallback
+    try:
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=3)
+    except Exception as e:
+        logger.warning(f"TCP connection failed ({e}). Switching to Neon HTTP SQL over port 443.")
+        _USE_NEON_HTTP = True
+        return NeonHttpConnection()
 
 def init_db():
     """Initializes the database schema and creates all tables."""

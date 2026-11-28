@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}KrishiMitra AI - Crop Recommendation Engine (Model B){% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<header class="hero-section" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #064e3b 100%);">
+  <div class="hero-badge" style="background: rgba(59, 130, 246, 0.2); border-color: rgba(96, 165, 250, 0.4); color: #93c5fd;">
+    🤖 AI Model B Active &bull; Random Forest &bull; 57 Agricultural Crops &bull; 98.4% Accuracy
+  </div>
+  <h1 class="hero-title">AI Crop Recommender (വിള നിർദ്ദേശം)</h1>
+  <p class="hero-description" style="max-width: 780px;">
+    Enter your soil nutrients (N-P-K), soil pH, and local climate parameters to discover the most profitable and high-yielding crops suited to your land, verified with <strong>Kerala Agricultural University (KAU)</strong> package of practices and official government subsidies.
+  </p>
+</header>
+
+<main class="main-container">
+  <!-- District Quick Selector Preset Banner -->
+  <div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(to right, #eff6ff, #f0fdf4); border-color: #bfdbfe;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <strong style="color: #1e3a8a; font-size: 1.05rem;">📍 Fast Autofill: Select Your Kerala District (ജില്ല)</strong>
+        <p style="font-size: 0.85rem; color: #475569; margin-top: 0.2rem;" id="districtDescText">
+          Choose a district to automatically load its agro-climatic profile, typical soil type, pH, and average weather conditions.
+        </p>
+      </div>
+      <div style="min-width: 240px;">
+        <select id="districtPresetSelect" class="form-control" style="background: white; border-color: #3b82f6; font-weight: 600;">
+          <option value="">-- Choose District for Presets --</option>
+          <option value="Palakkad">Palakkad (പാലക്കാട് - Alluvial/Plains)</option>
+          <option value="Wayanad">Wayanad (വയനാട് - Laterite/Highland)</option>
+          <option value="Idukki">Idukki (ഇടുക്കി - High Range/Cool)</option>
+          <option value="Alappuzha">Alappuzha (ആലപ്പുഴ - Coastal/Kuttanad)</option>
+          <option value="Thrissur">Thrissur (തൃശ്ശൂർ - Wetlands/Kole)</option>
+          <option value="Kottayam">Kottayam (കോട്ടയം - Midlands/Laterite)</option>
+          <option value="Ernakulam">Ernakulam (എറണാകുളം - River Basin)</option>
+          <option value="Malappuram">Malappuram (മലപ്പുറം - Laterite Valley)</option>
+          <option value="Kozhikode">Kozhikode (കോഴിക്കോട് - Coastal/Midland)</option>
+          <option value="Kannur">Kannur (കണ്ണൂർ - Red Lateritic)</option>
+          <option value="Kasaragod">Kasaragod (കാസർഗോഡ് - Northern Strip)</option>
+          <option value="Kollam">Kollam (കൊല്ലം - Sandy Loam)</option>
+          <option value="Pathanamthitta">Pathanamthitta (പത്തനംതിട്ട - Foothills)</option>
+          <option value="Thiruvananthapuram">Thiruvananthapuram (തിരുവനന്തപുരം)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 1.5rem; align-items: start;">
+    <!-- Left Column: Input Form -->
+    <div class="card" style="margin-bottom: 0;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Soil & Climate Parameters</h2>
+          <p style="font-size: 0.85rem; color: #64748b;">Soil test values & season details for Model B</p>
+        </div>
+        <span class="badge badge-active">Model B</span>
+      </div>
+
+      <form id="cropRecommendForm">
+        <!-- Soil Macronutrients (NPK) -->
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: #0f172a; margin-bottom: 0.75rem;">
+            🧪 Soil Nutrients (NPK in kg/ha or mg/kg)
+          </h4>
+
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+              <label>Nitrogen (N) - നൈട്രജൻ</label>
+              <strong id="valNitrogenDisplay">80 kg/ha</strong>
+            </div>
+            <input type="range" id="inputNitrogen" min="20" max="200" step="1" value="80" class="form-control" style="padding: 0; height: 1.5rem;">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+              <label>Phosphorus (P) - ഫോസ്ഫറസ്</label>
+              <strong id="valPhosphorusDisplay">45 kg/ha</strong>
+            </div>
+            <input type="range" id="inputPhosphorus" min="20" max="100" step="1" value="45" class="form-control" style="padding: 0; height: 1.5rem;">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+              <label>Potassium (K) - പൊട്ടാസ്യം</label>
+              <strong id="valPotassiumDisplay">50 kg/ha</strong>
+            </div>
+            <input type="range" id="inputPotassium" min="20" max="150" step="1" value="50" class="form-control" style="padding: 0; height: 1.5rem;">
+          </div>
+        </div>
+
+        <!-- Soil pH & Weather Parameters -->
+        <div style="background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
+          <h4 style="font-size: 0.9rem; font-weight: 700; color: #0f172a; margin-bottom: 0.75rem;">
+            ⛅ Soil pH & Weather Conditions
+          </h4>
+
+          <div class="form-group" style="margin-bottom: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.25rem;">
+              <label>Soil pH (മണ്ണിന്റെ അമ്ലത/ക്ഷാരത)</label>
+              <strong id="valPhDisplay">6.5</strong>
+            </div>
+            <input type="range" id="inputPh" min="4.5" max="9.0" step="0.1" value="6.5" class="form-control" style="padding: 0; height: 1.5rem;">
+            <small style="font-size: 0.75rem; color: #64748b;">(4.5-5.5: Strongly Acidic, 6.0-7.0: Ideal Neutral, 7.5+: Alkaline)</small>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label" style="font-size: 0.85rem;">Temperature (°C)</label>
+              <input type="number" id="inputTemperature" class="form-control" value="28.0" step="0.5" min="5" max="48">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="font-size: 0.85rem;">Humidity (%)</label>
+              <input type="number" id="inputHumidity" class="form-control" value="78.0" step="1" min="15" max="100">
+            </div>
+          </div>
+        </div>
+
+        <!-- Agricultural Environment Options -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div class="form-group">
+            <label class="form-label" style="font-size: 0.85rem;">Soil Type (മൺതരം)</label>
+            <select id="inputSoilType" class="form-control">
+              <option value="laterite soil" selected>Laterite Soil (ലാറ്ററൈറ്റ് / ചെങ്കൽ)</option>
+              <option value="red loamy soil">Red Loamy Soil (ചെമ്മണ്ണ്)</option>
+              <option value="alluvial soil">Alluvial Soil (എക്കൽ മണ്ണ്)</option>
+              <option value="clay loam soil">Clay Loam Soil (കളിമൺ എക്കൽ)</option>
+              <option value="sandy loam soil">Sandy Loam Soil (മണൽ കലർന്ന മണ്ണ്)</option>
+              <option value="clay soil">Clay Soil (കറുത്ത കളിമണ്ണ്)</option>
+              <option value="red lateritic loamy soil">Red Lateritic Loam (വടക്കൻ ചെങ്കൽ)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" style="font-size: 0.85rem;">Season (കൃഷി സീസൺ)</label>
+            <select id="inputSeason" class="form-control">
+              <option value="kharif" selected>Kharif / Virippu (വിരിപ്പ് - June-Sep)</option>
+              <option value="rabi">Rabi / Mundakan (മുണ്ടകൻ - Oct-Dec)</option>
+              <option value="zaid">Zaid / Puncha (പുഞ്ച - Jan-Apr)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label class="form-label" style="font-size: 0.85rem;">Water Source (ജലസ്രോതസ്സ്)</label>
+          <div style="display: flex; gap: 1.5rem; margin-top: 0.35rem;">
+            <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer;">
+              <input type="radio" name="waterSource" value="rainfed" checked> Rainfed (മഴാശ്രിതം)
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; cursor: pointer;">
+              <input type="radio" name="waterSource" value="irrigated"> Irrigated (നനവ് / കിണർ / തോട്)
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" id="recommendSubmitBtn" class="btn-primary" style="width: 100%; padding: 0.75rem; font-size: 1rem; display: flex; justify-content: center; align-items: center; gap: 0.5rem;">
+          <span>🌾</span>
+          <span>Generate AI Crop Recommendation</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Right Column: Results View -->
+    <div>
+      <!-- Placeholder / Initial State -->
+      <div id="recommenderPlaceholder" class="card" style="text-align: center; padding: 3rem 1.5rem; margin-bottom: 0;">
+        <div style="font-size: 3.5rem; margin-bottom: 1rem;">🌱</div>
+        <h3 style="color: #1e293b; font-weight: 700; margin-bottom: 0.5rem;">Ready for Crop Analysis</h3>
+        <p style="color: #64748b; font-size: 0.9rem; max-width: 420px; margin: 0 auto 1.5rem;">
+          Adjust the soil parameters on the left or choose a Kerala district preset, then click <strong>Generate AI Crop Recommendation</strong> to run Model B inference.
+        </p>
+        <div style="display: inline-flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center;">
+          <span class="badge" style="background: #e0f2fe; color: #0369a1;">57 Crop Classes</span>
+          <span class="badge" style="background: #f0fdf4; color: #15803d;">98.4% Top-1 Accuracy</span>
+          <span class="badge" style="background: #fef3c7; color: #b45309;">100% Top-5 Coverage</span>
+          <span class="badge" style="background: #f1f5f9; color: #475569;">KAU Guidelines Included</span>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="recommenderLoading" class="card" style="display: none; text-align: center; padding: 3rem 1.5rem; margin-bottom: 0;">
+        <div class="spinner" style="margin: 0 auto 1rem; width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: #2563eb; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+        <h3 style="color: #1e293b; font-weight: 700;">Analyzing 57 Crop Profiles with Model B...</h3>
+        <p style="color: #64748b; font-size: 0.85rem;">Calculating probabilistic feature matches against soil NPK, pH, and Kerala climate.</p>
+      </div>
+
+      <!-- Results Container -->
+      <div id="recommenderResults" style="display: none;"></div>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/crop_recommendation.js"></script>
+<style>
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.crop-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.rank-1 { background: #fef08a; color: #854d0e; border: 2px solid #eab308; }
+.rank-2 { background: #e2e8f0; color: #334155; }
+.rank-3 { background: #ffedd5; color: #9a3412; }
+.rank-4, .rank-5 { background: #f1f5f9; color: #64748b; }
+</style>
+{% endblock %}

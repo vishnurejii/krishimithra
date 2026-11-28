@@ -31,7 +31,10 @@ env/
 ENV/
 .venv/
 
-# Databases & Local storage
+# Model weights & binaries
+*.joblib
+*.pth
+scratch/
 *.sqlite3
 *.db
 storage/documents/*

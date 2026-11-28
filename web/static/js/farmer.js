@@ -168,6 +168,10 @@ async function loadSchemesList(crop = '', district = '') {
           <span><strong>Eligible Crops:</strong> ${s.crops.length ? s.crops.join(', ') : 'Allied Crops'}</span>
           <span><strong>Verified:</strong> ${s.last_verified || 'Pending'}</span>
         </div>
+        <div style="margin-top: 0.65rem; padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 0.8rem; color: #334155;">
+          <strong style="color: #0f172a;">📄 ${currentLang === 'ml' ? 'ആവശ്യമായ രേഖകൾ:' : 'Required Documents:'}</strong>
+          ${(s.required_documents && s.required_documents.length) ? s.required_documents.join(" • ") : "Aadhaar Card • Current Land Tax Receipt • Bank Passbook"}
+        </div>
         <div style="margin-top: 1rem; display: flex; gap: 0.75rem;">
           ${s.portal_url ? `<a href="${s.portal_url}" target="_blank" style="font-size: 0.85rem; font-weight: 700; color: #059669; text-decoration: none;">Apply on Official Portal &rarr;</a>` : ''}
           <button onclick="askAboutScheme('${escape(s.name)}')" style="background:none; border:none; color: #4338ca; font-size: 0.85rem; font-weight: 700; cursor: pointer;">Ask KrishiMitra AI</button>

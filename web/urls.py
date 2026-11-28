@@ -14,6 +14,11 @@ urlpatterns = [
     path("pest-detection/", views.pest_detection_view, name="pest_detection"),
     path("crop-doctor/", views.pest_detection_view, name="crop_doctor"),
 
+    # AI Crop Recommendation (Model B)
+    path("crop-recommendation/", views.crop_recommendation_view, name="crop_recommendation"),
+    path("api/crop/recommend/", views.api_crop_recommend, name="api_crop_recommend"),
+    path("api/crop/metadata/", views.api_crop_metadata, name="api_crop_metadata"),
+
     # Admin Dashboard
     path("admin-portal/", views.admin_dashboard_view, name="admin_dashboard"),
 

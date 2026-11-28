@@ -7,3 +7,4 @@ and connects diagnosed issues to relevant government relief and subsidy schemes.
 from pest_detection.detector import PestDetector
 
 __all__ = ["PestDetector"]
+

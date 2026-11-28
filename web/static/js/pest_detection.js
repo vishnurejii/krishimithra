@@ -328,3 +328,4 @@ function applyLanguage(lang) {
   setT("loadingText", dict.loadingText);
   setT("askAssistantAboutPestBtn", dict.askChatBtn);
 }
+

@@ -10,6 +10,26 @@ document.addEventListener("DOMContentLoaded", () => {
   setupCrawlTriggerForm();
 });
 
+let allRecentDocs = [];
+
+function renderDocumentsTable(docs) {
+  const recContainer = document.getElementById("recentDocsContainer");
+  if (!recContainer) return;
+  if (!docs || docs.length === 0) {
+    recContainer.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 1.5rem; color: #64748b;">No matching documents found.</td></tr>`;
+    return;
+  }
+  recContainer.innerHTML = docs.map(d => `
+    <tr>
+      <td><strong>${d.title}</strong></td>
+      <td><a href="${d.original_url}" target="_blank" style="color: #059669; text-decoration: none; font-weight: 600;">View Document &rarr;</a></td>
+      <td><span class="badge ${d.processing_status === 'PROCESSED' ? 'badge-active' : 'badge-pending'}">${d.processing_status}</span></td>
+      <td><span class="badge" style="background: #f1f5f9; color: #334155;">${d.doc_type || 'Circular'}</span></td>
+      <td>${d.created_at ? d.created_at.split('T')[0] : 'Recent'}</td>
+    </tr>
+  `).join("");
+}
+
 // Load Metrics
 async function loadAdminMetrics() {
   try {
@@ -24,18 +44,25 @@ async function loadAdminMetrics() {
       document.getElementById("metricPendingVerification").textContent = m.pending_verification;
       document.getElementById("metricExpiredSchemes").textContent = m.expired_schemes;
 
-      // Render recent documents
-      const recContainer = document.getElementById("recentDocsContainer");
-      if (recContainer && data.recent_documents) {
-        recContainer.innerHTML = data.recent_documents.map(d => `
-          <tr>
-            <td><strong>${d.title}</strong></td>
-            <td><a href="${d.original_url}" target="_blank" style="color: #059669; text-decoration: none;">View Original</a></td>
-            <td><span class="badge ${d.processing_status === 'PROCESSED' ? 'badge-active' : 'badge-pending'}">${d.processing_status}</span></td>
-            <td>${d.doc_type}</td>
-            <td>${d.created_at ? d.created_at.split('T')[0] : ''}</td>
-          </tr>
-        `).join("");
+      allRecentDocs = data.recent_documents || [];
+      renderDocumentsTable(allRecentDocs);
+
+      const searchInput = document.getElementById("docSearchInput");
+      if (searchInput && !searchInput.dataset.bound) {
+        searchInput.dataset.bound = "true";
+        searchInput.addEventListener("input", (e) => {
+          const q = e.target.value.toLowerCase().trim();
+          if (!q) {
+            renderDocumentsTable(allRecentDocs);
+          } else {
+            const filtered = allRecentDocs.filter(d =>
+              (d.title && d.title.toLowerCase().includes(q)) ||
+              (d.doc_type && d.doc_type.toLowerCase().includes(q)) ||
+              (d.processing_status && d.processing_status.toLowerCase().includes(q))
+            );
+            renderDocumentsTable(filtered);
+          }
+        });
       }
     }
   } catch (err) {
