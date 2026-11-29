@@ -292,3 +292,74 @@ function renderRecommendations(data) {
   // Smooth scroll to results
   results.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+// --- DEMO / SCREENSHOT HOOK ---
+window.__DEMO_MODE_ATTACHED__ = true;
+window.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("demo") === "1") {
+    setTimeout(() => {
+      const placeholder = document.getElementById("recommenderPlaceholder");
+      if (placeholder) placeholder.style.display = "none";
+
+      renderRecommendations({
+        primary_recommendation: {
+          crop: "Black Pepper",
+          malayalam_name: "കുരുമുളക്",
+          scientific_name: "Piper nigrum",
+          category: "Spice & Plantation",
+          confidence: 94.2,
+          duration: "Perennial (3-4 years to economic bearing)",
+          water_req: "1,500 - 2,500 mm rainfall (Well-distributed)",
+          expected_yield: "2.0 - 3.5 kg dried berries / vine",
+          growing_period: "Monsoon planting (June - August)",
+          kau_guidelines: "Recommended varieties: Panniyur-1, Panniyur-5, IISR Thevam. Soil pH 5.5 - 6.5. Provide shade trees (Silver Oak or Erythrina). Apply Trichoderma-enriched FYM to prevent Phytophthora foot rot.",
+          subsidies: [
+            {
+              name: "State Horticulture Mission (SHM) Spices Rejuvenation Scheme",
+              amount: "₹20,000 / hectare for area expansion and bio-control inputs"
+            },
+            {
+              name: "VFPCK Post-Harvest Processing & Marketing Assistance",
+              amount: "50% capital subsidy on pepper threshers and solar dryers"
+            }
+          ]
+        },
+        recommendations: [
+          {
+            crop: "Black Pepper",
+            confidence: 94.2,
+            category: "Spice",
+            duration: "3-4 years"
+          },
+          {
+            crop: "Cardamom",
+            confidence: 89.6,
+            category: "Spice",
+            duration: "2-3 years",
+            kau_guidelines: "Thrives in Wayanad and Idukki high ranges above 900m MSL with loamy humic soil."
+          },
+          {
+            crop: "Banana (Nendran)",
+            confidence: 85.3,
+            category: "Fruit / Cash Crop",
+            duration: "10-11 months",
+            kau_guidelines: "Planting pit of 50cm x 50cm with 10kg FYM; high potassium requirement."
+          },
+          {
+            crop: "Coffee (Robusta)",
+            confidence: 81.7,
+            category: "Plantation",
+            duration: "Perennial"
+          },
+          {
+            crop: "Arecanut",
+            confidence: 78.4,
+            category: "Plantation",
+            duration: "Perennial"
+          }
+        ]
+      });
+    }, 400);
+  }
+});

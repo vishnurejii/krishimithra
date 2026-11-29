@@ -329,3 +329,59 @@ function applyLanguage(lang) {
   setT("askAssistantAboutPestBtn", dict.askChatBtn);
 }
 
+
+// --- DEMO / SCREENSHOT HOOK ---
+window.__DEMO_MODE_ATTACHED__ = true;
+window.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("demo") === "1") {
+    setTimeout(() => {
+      const emptyBox = document.getElementById("emptyResultBox");
+      const populatedBox = document.getElementById("populatedResultBox");
+      if (emptyBox) emptyBox.style.display = "none";
+      if (populatedBox) populatedBox.style.display = "block";
+
+      // Also set preview image if drop zone exists
+      const dropZone = document.getElementById("dropZone");
+      if (dropZone) {
+        dropZone.innerHTML = `
+          <div style="padding: 1rem; text-align: center;">
+            <img src="/static/images/sample_pest.jpg" style="max-height: 220px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 0.5rem; object-fit: cover;" />
+            <p style="font-size: 0.85rem; color: #16a34a; font-weight: 600;">✓ Paddy Stem & Leaf Sample Uploaded</p>
+          </div>
+        `;
+      }
+
+      renderPestResults({
+        name: "Brown Planthopper",
+        malayalam_name: "മുഞ്ഞ (തവിട്ടു ചാഴി)",
+        scientific_name: "Nilaparvata lugens",
+        affected_crop: "Paddy / Rice (നെല്ല്)",
+        confidence: 91.4,
+        severity: "High",
+        symptoms: [
+          "Yellowing and rapid drying of lower paddy leaves",
+          "Circular patches of dried crop appearing burnt ('hopper burn')",
+          "Honeydew secretion leading to sooty mold growth at plant base"
+        ],
+        organic_treatment: [
+          "Spray 5% Neem Seed Kernel Extract (NSKE) or Azadirachtin 0.03% @ 2.5 ml/L",
+          "Drain standing water from paddy fields for 3 to 4 days to disrupt nymph lifecycle",
+          "Conserve natural predators: Mirid bugs (Cyrtorhinus lividipennis) and spiders"
+        ],
+        chemical_treatment: [
+          "Apply Buprofezin 25% SC @ 1.6 ml/L of water directed at base of tillers",
+          "Alternate with Pymetrozine 50% WG @ 0.6 g/L during severe hopper burn risk"
+        ],
+        eligible_schemes: [
+          {
+            name: "AIMS Rice Plant Protection & Pest Management Assistance",
+            department: "Department of Agriculture Development & Farmers Welfare",
+            subsidy_amount: "₹1,500 / hectare",
+            eligibility: "Paddy farmers experiencing pest infestation; apply via AIMS portal with Krishi Bhavan verification"
+          }
+        ]
+      }, {});
+    }, 400);
+  }
+});

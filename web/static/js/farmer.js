@@ -438,3 +438,34 @@ function askAboutScheme(schemeName) {
   queryAssistant(query);
   document.getElementById("chatInputField").scrollIntoView({ behavior: 'smooth' });
 }
+
+// --- DEMO / SCREENSHOT HOOK ---
+window.__DEMO_MODE_ATTACHED__ = true;
+window.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("chat") === "1") {
+    setTimeout(() => {
+      const container = document.getElementById("chatMessagesContainer");
+      if (container) {
+        container.innerHTML = `
+          <div class="message message-user" style="margin-bottom: 0.75rem; text-align: right;">
+            <div style="display: inline-block; background: #2563eb; color: white; padding: 0.6rem 0.9rem; border-radius: 12px; font-size: 0.85rem; max-width: 85%; text-align: left;">
+              നെല്ലിനുള്ള പ്രധാന സബ്സിഡികളും ആനുകൂല്യങ്ങളും എന്തൊക്കെയാണ്? (What are the major paddy subsidies in Kerala?)
+            </div>
+          </div>
+          <div class="message message-bot" style="margin-bottom: 0.75rem;">
+            <div style="display: inline-block; background: #f8fafc; border: 1px solid #e2e8f0; color: #1e293b; padding: 0.75rem 1rem; border-radius: 12px; font-size: 0.82rem; line-height: 1.5; max-width: 95%;">
+              <div style="font-weight: 700; color: #15803d; margin-bottom: 0.4rem;">🌾 കൃഷിമിത്ര എ.ഐ കാർഷിക ഉപദേശം (KrishiMitra AI Advisory)</div>
+              കേരള കൃഷി വികസന കർഷക ക്ഷേമ വകുപ്പിന്റെ ഔദ്യോഗിക ഉത്തരവുകൾ (G.O. Guidelines) പ്രകാരം നെൽകർഷകർക്ക് ലഭ്യമാകുന്ന പ്രധാന ആനുകൂല്യങ്ങൾ:<br><br>
+              <strong>1. റോയൽറ്റി ധനസഹായം (Paddy Land Royalty)</strong>: നിലവിൽ കൃഷി ചെയ്യുന്ന ഉടമകൾക്കും കർഷകർക്കും ഹെക്ടറിന് <strong>₹5,500</strong> നിരക്കിൽ ബാങ്ക് അക്കൗണ്ടിലേക്ക് നേരിട്ട് DBT ആയി ലഭിക്കുന്നു.<br>
+              <strong>2. സുഭിക്ഷ കേരളം തരിശുരഹിത പദ്ധതി</strong>: തരിശുഭൂമിയിലെ നെൽകൃഷിക്ക് ഹെക്ടറിന് <strong>₹40,000</strong> വരെ ഉൽപ്പാദന ധനസഹായം.<br>
+              <strong>3. സസ്യസംരക്ഷണ സഹായം (AIMS)</strong>: കീടരോഗ പ്രതിരോധ മരുന്നുകൾക്ക് ഹെക്ടറിന് <strong>₹1,500</strong> സബ്സിഡി.<br><br>
+              <em>ആവശ്യമായ രേഖകൾ:</em> നടപ്പുസാമ്പത്തിക വർഷത്തെ കരം അടച്ച രസീത്, ആധാർ കാർഡ്, ബാങ്ക് പാസ്ബുക്ക്. AIMS പോർട്ടൽ (aims.kerala.gov.in) വഴിയോ കൃഷിഭവൻ വഴിയോ അപേക്ഷിക്കാം.
+            </div>
+          </div>
+        `;
+        container.scrollTop = container.scrollHeight;
+      }
+    }, 400);
+  }
+});
