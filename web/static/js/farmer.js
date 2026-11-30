@@ -154,7 +154,11 @@ async function loadSchemesList(crop = '', district = '') {
       }
     }
 
-    container.innerHTML = uniqueSchemes.map(s => `
+    container.innerHTML = uniqueSchemes.map(s => {
+      const cropsList = Array.isArray(s.crops) ? s.crops : (typeof s.crops === 'string' ? s.crops.replace(/^\{|\}$/g, '').split(',').map(c => c.trim().replace(/^"|"$/g, '')).filter(Boolean) : []);
+      const docsList = Array.isArray(s.required_documents) ? s.required_documents : (typeof s.required_documents === 'string' ? s.required_documents.replace(/^\{|\}$/g, '').split(',').map(d => d.trim().replace(/^"|"$/g, '')).filter(Boolean) : []);
+
+      return `
       <div class="scheme-card" id="scheme-${s.id}">
         <div class="scheme-card-header">
           <h3 class="scheme-card-title">${currentLang === 'ml' && s.malayalam_name ? s.malayalam_name : s.name}</h3>
@@ -165,19 +169,20 @@ async function loadSchemesList(crop = '', district = '') {
           <strong>Benefit:</strong> ${s.benefits_summary}
         </div>
         <div class="scheme-meta">
-          <span><strong>Eligible Crops:</strong> ${s.crops.length ? s.crops.join(', ') : 'Allied Crops'}</span>
+          <span><strong>Eligible Crops:</strong> ${cropsList.length ? cropsList.join(', ') : 'Allied Crops'}</span>
           <span><strong>Verified:</strong> ${s.last_verified || 'Pending'}</span>
         </div>
         <div style="margin-top: 0.65rem; padding: 0.5rem 0.75rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; font-size: 0.8rem; color: #334155;">
           <strong style="color: #0f172a;">📄 ${currentLang === 'ml' ? 'ആവശ്യമായ രേഖകൾ:' : 'Required Documents:'}</strong>
-          ${(s.required_documents && s.required_documents.length) ? s.required_documents.join(" • ") : "Aadhaar Card • Current Land Tax Receipt • Bank Passbook"}
+          ${docsList.length ? docsList.join(" • ") : "Aadhaar Card • Current Land Tax Receipt • Bank Passbook"}
         </div>
         <div style="margin-top: 1rem; display: flex; gap: 0.75rem;">
           ${s.portal_url ? `<a href="${s.portal_url}" target="_blank" style="font-size: 0.85rem; font-weight: 700; color: #059669; text-decoration: none;">Apply on Official Portal &rarr;</a>` : ''}
           <button onclick="askAboutScheme('${escape(s.name)}')" style="background:none; border:none; color: #4338ca; font-size: 0.85rem; font-weight: 700; cursor: pointer;">Ask KrishiMitra AI</button>
         </div>
       </div>
-    `).join("");
+    `;
+    }).join("");
     
   } catch (err) {
     container.innerHTML = `<div style="color: red; padding: 1rem;">Failed to load schemes: ${err}</div>`;
@@ -257,7 +262,7 @@ function setupEligibilityForm() {
           <div style="background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem;">
             <div style="font-weight: 700; color: #064e3b; font-size: 0.95rem;">${s.scheme_name}</div>
             <div style="font-size: 0.85rem; color: #059669; font-weight: 600; margin: 0.25rem 0;">${s.estimated_benefit}</div>
-            <div style="font-size: 0.8rem; color: #475569;"><strong>Required:</strong> ${s.required_documents.join(", ")}</div>
+            <div style="font-size: 0.8rem; color: #475569;"><strong>Required:</strong> ${Array.isArray(s.required_documents) ? s.required_documents.join(", ") : (s.required_documents || 'Aadhaar Card, Land Tax Receipt, Bank Passbook')}</div>
             <a href="${s.official_application_portal}" target="_blank" style="display:inline-block; margin-top: 0.5rem; font-size: 0.8rem; font-weight: 700; color: #4338ca; text-decoration: none;">Apply Online &rarr;</a>
           </div>
         `).join("")}

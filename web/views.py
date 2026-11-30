@@ -55,6 +55,27 @@ def api_coverage_matrix(request):
         matrix = [m for m in matrix if m.get("has_agriculture_schemes")]
     return JsonResponse({"status": "success", "total_departments": len(matrix), "matrix": matrix})
 
+def _parse_pg_array(val):
+    """Safely converts PostgreSQL array string or list into a clean Python list."""
+    if not val:
+        return []
+    if isinstance(val, (list, tuple)):
+        return [str(x).strip() for x in val if x]
+    if isinstance(val, str):
+        v = val.strip()
+        if v.startswith("{") and v.endswith("}"):
+            v = v[1:-1].strip()
+        if not v:
+            return []
+        import csv
+        import io
+        try:
+            reader = csv.reader(io.StringIO(v))
+            return [x.strip() for x in next(reader) if x.strip()]
+        except Exception:
+            return [x.strip().strip('"') for x in v.split(",") if x.strip()]
+    return [str(val)]
+
 def api_schemes_list(request):
     """Returns searchable schemes with district and crop filters in a single efficient query."""
     crop = request.GET.get("crop", "").strip().lower()
@@ -96,26 +117,26 @@ def api_schemes_list(request):
                         continue
                     seen_ids.add(r["id"])
 
-                    crops = r["crops"] or []
-                    districts = [d.lower() for d in (r["districts"] or [])]
-                    is_statewide = r["has_statewide"] or len(districts) == 0
+                    crops = _parse_pg_array(r.get("crops"))
+                    districts = [d.lower() for d in _parse_pg_array(r.get("districts"))]
+                    is_statewide = r.get("has_statewide") or len(districts) == 0
 
                     if crop and not any(crop in c.lower() for c in crops):
                         continue
                     if district and not is_statewide and district not in districts and not any("all" in d for d in districts):
                         continue
-                    if status and r["status"] != status:
+                    if status and r.get("status") != status:
                         continue
 
                     b_str = "Scale of finance"
-                    if r["subsidy_percentage"]:
+                    if r.get("subsidy_percentage"):
                         b_str = f"{r['subsidy_percentage']}% subsidy"
-                    elif r["subsidy_amount"]:
+                    elif r.get("subsidy_amount"):
                         b_str = f"Rs {r['subsidy_amount']}"
-                    if r["max_assistance_limit"]:
+                    if r.get("max_assistance_limit"):
                         b_str += f" (Max Rs {r['max_assistance_limit']})"
 
-                    docs = r.get("required_documents") or []
+                    docs = _parse_pg_array(r.get("required_documents"))
                     if not docs:
                         docs = ["Aadhaar Card", "Current Land Tax Receipt", "Bank Passbook Copy"]
 
