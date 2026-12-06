@@ -301,7 +301,12 @@ function setupLanguageToggle() {
 
   toggleBtn.addEventListener("click", () => {
     currentLang = currentLang === 'en' ? 'ml' : 'en';
-    toggleBtn.textContent = currentLang === 'en' ? 'മലയാളം' : 'English';
+    const label = document.getElementById("langToggleLabel");
+    if (label) {
+      label.textContent = currentLang === 'en' ? 'മലയാളം' : 'English';
+    } else {
+      toggleBtn.textContent = currentLang === 'en' ? 'മലയാളം' : 'English';
+    }
     applyLanguage(currentLang);
   });
 }

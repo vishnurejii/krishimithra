@@ -1,68 +1,254 @@
 {% extends "base.html" %}
 
 {% block title %}KrishiMitra AI - Kerala Agriculture Assistance Platform{% endblock %}
+{% block navbar_class %}navbar-overlay{% endblock %}
 
 {% block content %}
-<!-- Hero Section -->
-<header class="hero-section">
-  <div class="hero-badge">🟢 Official Kerala & Central Government Coverage</div>
-  <h1 id="heroTitle" class="hero-title">Kerala Agriculture Scheme Intelligence</h1>
-  <p id="heroDesc" class="hero-description">
-    Discover, verify and apply for agricultural subsidies, crop insurance, and farmer welfare benefits across Kerala.
-  </p>
+<!-- Luminous Green Fields Hero & Feature Showcase -->
+<section class="kerala-showcase">
+  <!-- Scenic Hero Backdrop (from Luminous Green Fields UI Landscape) -->
+  <div class="kerala-showcase-bg" aria-hidden="true"></div>
+  <div class="kerala-showcase-scrim" aria-hidden="true"></div>
 
-  <!-- Search & Voice Input -->
-  <div class="search-container">
-    <div class="search-box">
-      <input type="text" id="globalSearchInput" class="search-input" placeholder="Ask anything (e.g. Subsidy for Pepper, PM-KISAN documents, Wayanad schemes)...">
-      <button id="voiceSearchBtn" class="voice-btn" title="Speak in Malayalam or English">🎤</button>
-      <button id="searchSubmitBtn" class="search-submit-btn" onclick="performSearch()">Search</button>
-    </div>
-  </div>
-</header>
+  <div class="kerala-showcase-inner">
+    <!-- Left-Aligned Hero Editorial Block -->
+    <div class="hero-editorial">
+      <div class="hero-badge-pill">
+        <span class="hero-badge-check">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#052e16" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </span>
+        <span id="heroBadgeText">Official Kerala &amp; Central Government Coverage</span>
+      </div>
 
-<!-- Main Container -->
-<main class="main-container">
-  <!-- AI Crop Intelligence & Crop Doctor Feature Grid -->
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-    <!-- AI Crop Recommender Banner -->
-    <div style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 1.25rem 1.5rem; border-radius: var(--radius-lg); display: flex; justify-content: space-between; align-items: center; gap: 1rem; box-shadow: var(--shadow-md);">
-      <div style="display: flex; align-items: center; gap: 1rem;">
-        <span style="font-size: 2.2rem;">🌾</span>
-        <div>
-          <strong style="font-size: 1.05rem;">AI Crop Recommender (വിള നിർദ്ദേശം)</strong>
-          <p style="font-size: 0.85rem; color: #bfdbfe; margin-top: 0.2rem;">Enter your soil N-P-K, pH & climate to find the highest-yielding crop among 57 varieties, backed by KAU practices.</p>
+      <h1 id="heroTitle" class="hero-display-title">
+        Kerala Agriculture<br>
+        Scheme <span class="hero-accent">Intelligence</span>
+      </h1>
+
+      <p id="heroDesc" class="hero-lead-text">
+        Discover, verify and apply for agricultural subsidies, crop insurance, and farmer welfare benefits across Kerala.
+      </p>
+
+      <!-- Search Pill Bar -->
+      <div class="hero-search-wrapper">
+        <div class="hero-search-pill">
+          <span class="search-sparkle" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L14.3 9.7L22 12L14.3 14.3L12 22L9.7 14.3L2 12L9.7 9.7L12 2Z" fill="#052e16"/>
+              <path d="M19 3L19.8 5.2L22 6L19.8 6.8L19 9L18.2 6.8L16 6L18.2 5.2L19 3Z" fill="#16a34a"/>
+            </svg>
+          </span>
+          <input type="text" id="globalSearchInput" class="hero-search-input" placeholder="Ask anything... (e.g. Pepper subsidy, PM-KISAN, crop disease)">
+          <button id="voiceSearchBtn" class="hero-voice-btn" title="Speak in Malayalam or English" aria-label="Voice Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+          <button id="searchSubmitBtn" class="hero-search-submit" onclick="performSearch()" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Popular Quick Tags -->
+        <div class="popular-tags-row">
+          <span class="popular-label">Popular:</span>
+          <button type="button" class="popular-chip" onclick="quickPopularSearch('Pepper subsidy')">Pepper subsidy</button>
+          <button type="button" class="popular-chip" onclick="quickPopularSearch('Crop insurance')">Crop insurance</button>
+          <button type="button" class="popular-chip" onclick="quickPopularSearch('PM-KISAN')">PM-KISAN</button>
+          <button type="button" class="popular-chip" onclick="window.location.href='/pest-detection/'">Disease diagnosis</button>
         </div>
       </div>
-      <a href="/crop-recommendation/" class="btn-primary" style="background: #ffffff; color: #1e3a8a; font-weight: 700; text-decoration: none; padding: 0.6rem 1.1rem; white-space: nowrap;">
-        Recommend ➔
-      </a>
     </div>
 
-    <!-- AI Crop Doctor Banner -->
-    <div style="background: linear-gradient(135deg, #065f46, #047857); color: white; padding: 1.25rem 1.5rem; border-radius: var(--radius-lg); display: flex; justify-content: space-between; align-items: center; gap: 1rem; box-shadow: var(--shadow-md);">
-      <div style="display: flex; align-items: center; gap: 1rem;">
-        <span style="font-size: 2.2rem;">🔬</span>
-        <div>
-          <strong style="font-size: 1.05rem;">Crop Doctor (കീടനിയന്ത്രണം)</strong>
-          <p style="font-size: 0.85rem; color: #a7f3d0; margin-top: 0.2rem;">Photograph damaged crops to diagnose 102 pests & diseases with KAU remedies and plant protection subsidies.</p>
+    <!-- 5 Feature Action Cards Row -->
+    <div class="feature-cards-grid">
+      <!-- Card 1: Highlighted Lime AI Crop Recommender -->
+      <a href="/crop-recommendation/" class="feature-card feature-card-featured">
+        <div class="feature-card-visual">
+          <img src="/static/images/card_robot.png" alt="AI Crop Recommender" class="feature-icon-img">
+        </div>
+        <div class="feature-card-body">
+          <h3 class="feature-card-title dark">AI Crop Recommender</h3>
+          <p class="feature-card-desc dark">Crop suggestions from soil, weather and season.</p>
+          <span class="feature-cta-pill light">
+            Recommend <span aria-hidden="true">&rarr;</span>
+          </span>
+        </div>
+      </a>
+
+      <!-- Card 2: Pest Detection (Integrated Model) -->
+      <a href="/pest-detection/" class="feature-card feature-card-glass">
+        <div class="feature-card-visual">
+          <img src="/static/images/card_pest_detection.png" alt="Pest Detection" class="feature-icon-img">
+        </div>
+        <div class="feature-card-body">
+          <h3 class="feature-card-title">Pest Detection</h3>
+          <p class="feature-card-desc">Identify crop pests with AI and get KAU remedies.</p>
+          <span class="feature-cta-pill dark">
+            Detect <span aria-hidden="true">&rarr;</span>
+          </span>
+        </div>
+      </a>
+
+      <!-- Card 3: Crop Disease Detection (Pending Model Placeholder) -->
+      <div class="feature-card feature-card-glass feature-card-pending" role="button" tabindex="0" onclick="showDiseasePendingNotice()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showDiseasePendingNotice();}">
+        <div class="feature-card-visual">
+          <img src="/static/images/card_crop_doctor.png" alt="Crop Disease Detection" class="feature-icon-img">
+        </div>
+        <div class="feature-card-body">
+          <h3 class="feature-card-title">Crop Disease</h3>
+          <p class="feature-card-desc">AI leaf disease scanner. Model training in progress.</p>
+          <span class="feature-cta-pill pending">
+            Model Pending
+          </span>
         </div>
       </div>
-      <a href="/pest-detection/" class="btn-primary" style="background: #ffffff; color: #065f46; font-weight: 700; text-decoration: none; padding: 0.6rem 1.1rem; white-space: nowrap;">
-        Diagnose ➔
+
+      <!-- Card 4: Schemes & Subsidies -->
+      <a href="#schemesSection" class="feature-card feature-card-glass">
+        <div class="feature-card-visual">
+          <img src="/static/images/card_schemes.png" alt="Schemes & Subsidies" class="feature-icon-img">
+        </div>
+        <div class="feature-card-body">
+          <h3 class="feature-card-title">Schemes &amp; Subsidies</h3>
+          <p class="feature-card-desc">Explore Kerala &amp; Central government schemes.</p>
+          <span class="feature-cta-pill dark">
+            Explore <span aria-hidden="true">&rarr;</span>
+          </span>
+        </div>
+      </a>
+
+      <!-- Card 5: AI Assistant -->
+      <a href="#assistantSection" onclick="focusAssistant(); return false;" class="feature-card feature-card-glass">
+        <div class="feature-card-visual">
+          <img src="/static/images/card_assistant.png" alt="AI Assistant" class="feature-icon-img">
+        </div>
+        <div class="feature-card-body">
+          <h3 class="feature-card-title">AI Assistant</h3>
+          <p class="feature-card-desc">Ask farming doubts in your language (Multilingual).</p>
+          <span class="feature-cta-pill dark">
+            Ask Now <span aria-hidden="true">&rarr;</span>
+          </span>
+        </div>
       </a>
     </div>
-  </div>
+    <div id="diseasePendingToast" class="disease-pending-toast" style="display: none;">
+      <span>🌿 <strong>Crop Disease Detection:</strong> Model training is currently in progress. This module will activate as soon as the trained weights are uploaded.</span>
+      <button type="button" onclick="this.parentElement.style.display='none'" aria-label="Dismiss">&times;</button>
+    </div>
 
+    <!-- Browse by Crop Section -->
+    <div class="browse-crop-section">
+      <div class="browse-crop-header">
+        <div class="browse-crop-heading">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 21V11" stroke="#84CC16" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M12 13C12 8.5 16 5 21 5C21 10 17.5 14 12 14" fill="#A3E635"/>
+            <path d="M12 15C12 10.5 8 7 3 7C3 12 6.5 16 12 16" fill="#4ADE80"/>
+          </svg>
+          <h2>Browse by Crop</h2>
+        </div>
+        <button type="button" class="view-all-link" onclick="selectCropCard('', null)">
+          View All <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+
+      <div class="crop-cards-grid">
+        <button type="button" class="crop-photo-card" onclick="selectCropCard('Paddy', this)">
+          <img src="/static/images/crop_paddy.jpg" alt="Paddy">
+          <div class="crop-photo-overlay"></div>
+          <div class="crop-photo-content">
+            <div>
+              <div class="crop-photo-name">Paddy</div>
+              <div class="crop-photo-ml">(നെല്ല്)</div>
+            </div>
+            <span class="crop-photo-arrow">&rarr;</span>
+          </div>
+        </button>
+
+        <button type="button" class="crop-photo-card" onclick="selectCropCard('Coconut', this)">
+          <img src="/static/images/crop_coconut.jpg" alt="Coconut">
+          <div class="crop-photo-overlay"></div>
+          <div class="crop-photo-content">
+            <div>
+              <div class="crop-photo-name">Coconut</div>
+              <div class="crop-photo-ml">(തേങ്ങ)</div>
+            </div>
+            <span class="crop-photo-arrow">&rarr;</span>
+          </div>
+        </button>
+
+        <button type="button" class="crop-photo-card" onclick="selectCropCard('Pepper', this)">
+          <img src="/static/images/crop_pepper.jpg" alt="Pepper">
+          <div class="crop-photo-overlay"></div>
+          <div class="crop-photo-content">
+            <div>
+              <div class="crop-photo-name">Pepper</div>
+              <div class="crop-photo-ml">(കുരുമുളക്)</div>
+            </div>
+            <span class="crop-photo-arrow">&rarr;</span>
+          </div>
+        </button>
+
+        <button type="button" class="crop-photo-card" onclick="selectCropCard('Cardamom', this)">
+          <img src="/static/images/crop_cardamom.jpg" alt="Cardamom">
+          <div class="crop-photo-overlay"></div>
+          <div class="crop-photo-content">
+            <div>
+              <div class="crop-photo-name">Cardamom</div>
+              <div class="crop-photo-ml">(ഏലക്ക)</div>
+            </div>
+            <span class="crop-photo-arrow">&rarr;</span>
+          </div>
+        </button>
+
+        <button type="button" class="crop-photo-card" onclick="selectCropCard('Banana', this)">
+          <img src="/static/images/crop_banana.jpg" alt="Banana">
+          <div class="crop-photo-overlay"></div>
+          <div class="crop-photo-content">
+            <div>
+              <div class="crop-photo-name">Banana</div>
+              <div class="crop-photo-ml">(വാഴ)</div>
+            </div>
+            <span class="crop-photo-arrow">&rarr;</span>
+          </div>
+        </button>
+
+        <button type="button" class="crop-photo-card" onclick="selectCropCard('Dairy', this)">
+          <img src="/static/images/crop_dairy.jpg" alt="Dairy">
+          <div class="crop-photo-overlay"></div>
+          <div class="crop-photo-content">
+            <div>
+              <div class="crop-photo-name">Dairy</div>
+              <div class="crop-photo-ml">(ക്ഷീരം)</div>
+            </div>
+            <span class="crop-photo-arrow">&rarr;</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main Functional Advisory Workspace -->
+<main class="main-container main-container-spaced">
   <!-- Crop Filter Pills -->
-  <div class="filter-pills">
-    <button class="pill active" onclick="filterByCrop('', this)">All Schemes</button>
-    <button class="pill" onclick="filterByCrop('Paddy', this)">Paddy (നെല്ല്)</button>
-    <button class="pill" onclick="filterByCrop('Coconut', this)">Coconut (തെങ്ങ്)</button>
-    <button class="pill" onclick="filterByCrop('Pepper', this)">Pepper (കുരുമുളക്)</button>
-    <button class="pill" onclick="filterByCrop('Cardamom', this)">Cardamom (ഏലം)</button>
-    <button class="pill" onclick="filterByCrop('Banana', this)">Banana (വാഴ)</button>
-    <button class="pill" onclick="filterByCrop('Dairy', this)">Dairy (ക്ഷീരം)</button>
+  <div class="filter-pills" id="schemesSection">
+    <button class="pill active" data-crop="" onclick="filterByCrop('', this)">All Schemes</button>
+    <button class="pill" data-crop="Paddy" onclick="filterByCrop('Paddy', this)">Paddy (നെല്ല്)</button>
+    <button class="pill" data-crop="Coconut" onclick="filterByCrop('Coconut', this)">Coconut (തേങ്ങ)</button>
+    <button class="pill" data-crop="Pepper" onclick="filterByCrop('Pepper', this)">Pepper (കുരുമുളക്)</button>
+    <button class="pill" data-crop="Cardamom" onclick="filterByCrop('Cardamom', this)">Cardamom (ഏലം)</button>
+    <button class="pill" data-crop="Banana" onclick="filterByCrop('Banana', this)">Banana (വാഴ)</button>
+    <button class="pill" data-crop="Dairy" onclick="filterByCrop('Dairy', this)">Dairy (ക്ഷീരം)</button>
   </div>
 
   <div class="content-grid">
@@ -150,14 +336,14 @@
     </div>
 
     <!-- Right Column: AI Assistant Chatbot -->
-    <aside>
+    <aside id="assistantSection">
       <div class="chat-window">
         <div class="chat-header">
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <span>🤖</span>
             <div>
               <div id="chatTitleText" style="font-weight: 700; font-size: 0.95rem;">KrishiMitra AI Assistant</div>
-              <div style="font-size: 0.75rem; color: #a7f3d0;">Verified citations & guidelines</div>
+              <div style="font-size: 0.75rem; color: #a7f3d0;">Verified citations &amp; guidelines</div>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -190,9 +376,9 @@
       startOnLoad: false,
       theme: 'neutral',
       securityLevel: 'loose',
-      fontFamily: 'Inter, -apple-system, sans-serif'
+      fontFamily: 'Plus Jakarta Sans, -apple-system, sans-serif'
     });
   }
 </script>
-<script src="/static/js/farmer.js?v=3.0"></script>
+<script src="/static/js/farmer.js?v=4.1"></script>
 {% endblock %}

@@ -16,7 +16,7 @@ from eligibility.checker import EligibilityChecker
 from rag.assistant import FarmerAssistant
 from pest_detection.detector import PestDetector
 from crop_recommendation import crop_recommender
-from core.database import get_connection
+from core.database import get_connection, parse_pg_array, parse_pg_bool
 from core.logger import get_logger
 
 logger = get_logger("krishimitra.web.views")
@@ -54,27 +54,6 @@ def api_coverage_matrix(request):
     if agri_only:
         matrix = [m for m in matrix if m.get("has_agriculture_schemes")]
     return JsonResponse({"status": "success", "total_departments": len(matrix), "matrix": matrix})
-
-def _parse_pg_array(val):
-    """Safely converts PostgreSQL array string or list into a clean Python list."""
-    if not val:
-        return []
-    if isinstance(val, (list, tuple)):
-        return [str(x).strip() for x in val if x]
-    if isinstance(val, str):
-        v = val.strip()
-        if v.startswith("{") and v.endswith("}"):
-            v = v[1:-1].strip()
-        if not v:
-            return []
-        import csv
-        import io
-        try:
-            reader = csv.reader(io.StringIO(v))
-            return [x.strip() for x in next(reader) if x.strip()]
-        except Exception:
-            return [x.strip().strip('"') for x in v.split(",") if x.strip()]
-    return [str(val)]
 
 def api_schemes_list(request):
     """Returns searchable schemes with district and crop filters in a single efficient query."""
@@ -117,9 +96,9 @@ def api_schemes_list(request):
                         continue
                     seen_ids.add(r["id"])
 
-                    crops = _parse_pg_array(r.get("crops"))
-                    districts = [d.lower() for d in _parse_pg_array(r.get("districts"))]
-                    is_statewide = r.get("has_statewide") or len(districts) == 0
+                    crops = parse_pg_array(r.get("crops"))
+                    districts = [d.lower() for d in parse_pg_array(r.get("districts"))]
+                    is_statewide = parse_pg_bool(r.get("has_statewide")) or len(districts) == 0
 
                     if crop and not any(crop in c.lower() for c in crops):
                         continue
@@ -136,7 +115,7 @@ def api_schemes_list(request):
                     if r.get("max_assistance_limit"):
                         b_str += f" (Max Rs {r['max_assistance_limit']})"
 
-                    docs = _parse_pg_array(r.get("required_documents"))
+                    docs = parse_pg_array(r.get("required_documents"))
                     if not docs:
                         docs = ["Aadhaar Card", "Current Land Tax Receipt", "Bank Passbook Copy"]
 

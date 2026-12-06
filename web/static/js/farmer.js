@@ -10,10 +10,10 @@ let recognition = null;
 
 const I18N = {
   en: {
-    heroTitle: "Kerala Agriculture Scheme Intelligence",
+    heroBadge: "Official Kerala & Central Government Coverage",
+    heroTitleHtml: 'Kerala Agriculture<br>Scheme <span class="hero-accent">Intelligence</span>',
     heroDesc: "Discover, verify and apply for agricultural subsidies, crop insurance, and farmer welfare benefits across Kerala.",
-    searchPlaceholder: "Ask anything (e.g. Subsidy for Pepper, PM-KISAN documents, Wayanad schemes)...",
-    searchBtn: "Search",
+    searchPlaceholder: "Ask anything... (e.g. Pepper subsidy, PM-KISAN, crop disease)",
     eligibilityTitle: "Check Your Eligibility",
     eligibilityDesc: "Input your land size and crops to find exact subsidies you can claim.",
     chatTitle: "KrishiMitra AI Assistant",
@@ -28,10 +28,10 @@ const I18N = {
     dairy: "Dairy (ക്ഷീരം)"
   },
   ml: {
-    heroTitle: "കേരള കാർഷിക പദ്ധതി വിവര സഹായി",
+    heroBadge: "കേരള & കേന്ദ്ര സർക്കാർ ഔദ്യോഗിക പദ്ധതി വിവരങ്ങൾ",
+    heroTitleHtml: 'കേരള കാർഷിക<br>പദ്ധതി <span class="hero-accent">വിവര സഹായി</span>',
     heroDesc: "കേരളത്തിലെ കർഷകർക്കുള്ള എല്ലാ സർക്കാർ സബ്സിഡികളും ആനുകൂല്യങ്ങളും കൃത്യമായി അറിയാനും അപേക്ഷിക്കാനും.",
-    searchPlaceholder: "ചോദിക്കൂ (ഉദാ: കുരുമുളക് സബ്സിഡി, പി.എം കിസാൻ രേഖകൾ, വയനാട് പദ്ധതികൾ)...",
-    searchBtn: "തിരയുക",
+    searchPlaceholder: "ചോദിക്കൂ (ഉദാ: കുരുമുളക് സബ്സിഡി, പി.എം കിസാൻ, വിള രോഗങ്ങൾ)...",
     eligibilityTitle: "നിങ്ങളുടെ അർഹത പരിശോധിക്കുക",
     eligibilityDesc: "ഭൂമിയുടെ അളവും വിളകളും നൽകി നിങ്ങൾക്ക് ലഭിക്കുന്ന സബ്സിഡികൾ കണ്ടെത്തൂ.",
     chatTitle: "കൃഷിമിത്ര എ.ഐ സഹായി",
@@ -50,25 +50,53 @@ const I18N = {
 document.addEventListener("DOMContentLoaded", () => {
   setupLanguageToggle();
   setupVoiceInput();
+  setupHeroSearchEnter();
   loadSchemesList();
   setupEligibilityForm();
   setupChatWidget();
 });
 
+function setupHeroSearchEnter() {
+  const inp = document.getElementById("globalSearchInput");
+  if (inp) {
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        performSearch();
+      }
+    });
+  }
+}
+
 function toggleLanguage() {
   currentLang = currentLang === 'en' ? 'ml' : 'en';
-  document.getElementById("langToggleBtn").textContent = currentLang === 'en' ? 'മലയാളം' : 'English';
+  const langLabel = document.getElementById("langToggleLabel");
+  if (langLabel) {
+    langLabel.textContent = currentLang === 'en' ? 'മലയാളം' : 'English';
+  } else {
+    const btn = document.getElementById("langToggleBtn");
+    if (btn) btn.textContent = currentLang === 'en' ? 'മലയാളം' : 'English';
+  }
   
   const dict = I18N[currentLang];
-  document.getElementById("heroTitle").textContent = dict.heroTitle;
-  document.getElementById("heroDesc").textContent = dict.heroDesc;
-  document.getElementById("globalSearchInput").placeholder = dict.searchPlaceholder;
-  document.getElementById("searchSubmitBtn").textContent = dict.searchBtn;
-  document.getElementById("eligibilityCardTitle").textContent = dict.eligibilityTitle;
-  document.getElementById("chatTitleText").textContent = dict.chatTitle;
-  document.getElementById("chatInputField").placeholder = dict.chatPlaceholder;
+  const badgeEl = document.getElementById("heroBadgeText");
+  if (badgeEl) badgeEl.textContent = dict.heroBadge;
+  const heroTitleEl = document.getElementById("heroTitle");
+  if (heroTitleEl) heroTitleEl.innerHTML = dict.heroTitleHtml;
+  const heroDescEl = document.getElementById("heroDesc");
+  if (heroDescEl) heroDescEl.textContent = dict.heroDesc;
+  const searchInp = document.getElementById("globalSearchInput");
+  if (searchInp) searchInp.placeholder = dict.searchPlaceholder;
+  const eligEl = document.getElementById("eligibilityCardTitle");
+  if (eligEl) eligEl.textContent = dict.eligibilityTitle;
+  const chatTitleEl = document.getElementById("chatTitleText");
+  if (chatTitleEl) chatTitleEl.textContent = dict.chatTitle;
+  const chatInputEl = document.getElementById("chatInputField");
+  if (chatInputEl) chatInputEl.placeholder = dict.chatPlaceholder;
   
-  loadSchemesList();
+  if (document.getElementById("schemesListContainer")) {
+    loadSchemesList();
+  }
 }
 
 function setupLanguageToggle() {
@@ -191,8 +219,43 @@ async function loadSchemesList(crop = '', district = '') {
 
 function filterByCrop(cropName, btnElem) {
   document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
-  if (btnElem) btnElem.classList.add("active");
+  if (btnElem) {
+    btnElem.classList.add("active");
+  } else {
+    const matchingPill = document.querySelector(`.pill[data-crop="${cropName}"]`);
+    if (matchingPill) matchingPill.classList.add("active");
+  }
   loadSchemesList(cropName);
+}
+
+function selectCropCard(cropName, cardElem) {
+  document.querySelectorAll(".crop-photo-card").forEach(c => c.classList.remove("active"));
+  if (cardElem) cardElem.classList.add("active");
+  filterByCrop(cropName, null);
+  const schemesSection = document.getElementById("schemesSection");
+  if (schemesSection) {
+    schemesSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function quickPopularSearch(text) {
+  const inp = document.getElementById("globalSearchInput");
+  if (inp) inp.value = text;
+  performSearch(text);
+}
+
+function focusAssistant() {
+  const sec = document.getElementById("assistantSection");
+  if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const chatInput = document.getElementById("chatInputField");
+  if (chatInput) setTimeout(() => chatInput.focus(), 350);
+}
+
+function showDiseasePendingNotice() {
+  const toast = document.getElementById("diseasePendingToast");
+  if (toast) {
+    toast.style.display = "flex";
+  }
 }
 
 // Search
@@ -200,9 +263,10 @@ function performSearch(query) {
   if (!query) query = document.getElementById("globalSearchInput").value.trim();
   if (!query) return;
   
-  // Submit to chat assistant
+  // Submit to chat assistant & scroll smoothly to show reply
   addChatMessage(query, 'user');
   queryAssistant(query);
+  focusAssistant();
 }
 
 // Eligibility Checker

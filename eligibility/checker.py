@@ -7,10 +7,28 @@ against all schemes using a single optimized batch query.
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timezone
 from eligibility.models import FarmerInputProfile, SchemeEligibilityMatch, FarmerEligibilityEvaluationResponse
-from core.database import get_connection
+from core.database import get_connection, parse_pg_array, parse_pg_bool
 from core.logger import get_logger
 
 logger = get_logger("krishimitra.eligibility.checker")
+
+CROP_SYNONYMS = {
+    "paddy": ["paddy", "rice", "nellu"],
+    "pepper": ["pepper", "black pepper", "spices"],
+    "coconut": ["coconut", "palm"],
+    "cardamom": ["cardamom", "spices"],
+    "banana": ["banana", "plantain", "fruits", "horticulture"],
+    "vegetables": ["vegetables", "horticulture", "vegetable"],
+    "dairy": ["dairy", "cattle", "livestock", "animal husbandry", "milk", "cow"],
+}
+
+def _safe_float(val: Any) -> Optional[float]:
+    if val is None or val == "":
+        return None
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return None
 
 class EligibilityChecker:
     def evaluate_farmer(self, profile: FarmerInputProfile) -> FarmerEligibilityEvaluationResponse:
@@ -66,25 +84,35 @@ class EligibilityChecker:
                             continue
                         seen_scheme_ids.add(scheme_id)
 
-                        crops = [c.lower() for c in (sch["crops"] or [])]
-                        districts = [d.lower() for d in (sch["districts"] or [])]
-                        is_statewide = sch["has_statewide"] or len(districts) == 0
-                        guidelines = sch["guidelines"] or ["Aadhaar Card", "Current Land Tax Receipt", "Bank Passbook Copy"]
+                        crops = [c.lower() for c in parse_pg_array(sch.get("crops"))]
+                        districts = [d.lower() for d in parse_pg_array(sch.get("districts"))]
+                        is_statewide = parse_pg_bool(sch.get("has_statewide")) or len(districts) == 0
+                        guidelines = parse_pg_array(sch.get("guidelines")) or ["Aadhaar Card", "Current Land Tax Receipt", "Bank Passbook Copy"]
 
                         is_eligible = True
                         matched_reasons = []
                         unmet_reasons = []
 
                         # 1. District Check
-                        if not is_statewide and profile.district.lower() not in districts and not any("all" in d for d in districts):
+                        farmer_dist = profile.district.strip().lower()
+                        if not is_statewide and not any(farmer_dist in d or "all" in d for d in districts):
                             is_eligible = False
                             unmet_reasons.append(f"Not notified for {profile.district}")
                         else:
                             matched_reasons.append(f"Notified for {profile.district} (Statewide)")
 
-                        # 2. Crop Match
-                        farmer_crops_lower = [c.lower() for c in profile.primary_crops]
-                        crop_matched = any(c in farmer_crops_lower for c in crops) or "all" in crops or len(crops) == 0
+                        # 2. Crop Match (supports crop synonyms and general/all-crop schemes)
+                        expanded_terms = set()
+                        for fc in profile.primary_crops:
+                            fc_l = fc.strip().lower()
+                            expanded_terms.add(fc_l)
+                            expanded_terms.update(CROP_SYNONYMS.get(fc_l, []))
+
+                        crop_matched = (
+                            len(crops) == 0
+                            or any("all" in c or "general" in c or "horticulture" in c and "fruit" in expanded_terms for c in crops)
+                            or any(term in c or c in term for term in expanded_terms for c in crops)
+                        )
                         if crop_matched:
                             matched_reasons.append("Crop match confirmed")
                         else:
@@ -92,44 +120,43 @@ class EligibilityChecker:
                             unmet_reasons.append(f"Eligible crops: {', '.join(crops)}")
 
                         # 3. Landholding Check
-                        min_acres = sch["min_land_acres"]
-                        max_acres = sch["max_land_acres"]
-                        if min_acres is not None and profile.total_land_acres < float(min_acres):
+                        min_acres = _safe_float(sch.get("min_land_acres"))
+                        max_acres = _safe_float(sch.get("max_land_acres"))
+                        if min_acres is not None and profile.total_land_acres < min_acres:
                             is_eligible = False
                             unmet_reasons.append(f"Min land: {min_acres} ac (Have: {profile.total_land_acres} ac)")
-                        if max_acres is not None and profile.total_land_acres > float(max_acres):
+                        if max_acres is not None and profile.total_land_acres > max_acres:
                             is_eligible = False
                             unmet_reasons.append(f"Max land ceiling: {max_acres} ac")
-                        if (min_acres is None or profile.total_land_acres >= float(min_acres)) and (max_acres is None or profile.total_land_acres <= float(max_acres)):
+                        if (min_acres is None or profile.total_land_acres >= min_acres) and (max_acres is None or profile.total_land_acres <= max_acres):
                             matched_reasons.append(f"Land {profile.total_land_acres} acres within range")
 
                         # 4. Income Limit Check
-                        inc_limit = sch["income_limit"]
-                        if inc_limit is not None and profile.annual_income and profile.annual_income > float(inc_limit):
+                        inc_limit = _safe_float(sch.get("income_limit"))
+                        if inc_limit is not None and profile.annual_income and profile.annual_income > inc_limit:
                             is_eligible = False
                             unmet_reasons.append(f"Income cap: Rs {inc_limit}")
 
                         # 5. Community / Caste Check
-                        caste = sch["caste_category"]
-                        if caste and caste.strip().upper() not in ["ALL", "GENERAL", "ANY", ""]:
+                        caste = sch.get("caste_category")
+                        if caste and str(caste).strip().upper() not in ["ALL", "GENERAL", "ANY", ""]:
                             farmer_caste = (profile.caste_category or "General").strip().upper()
-                            if farmer_caste != caste.strip().upper():
+                            if farmer_caste != str(caste).strip().upper():
                                 is_eligible = False
                                 unmet_reasons.append(f"Restricted to {caste} community")
 
                         # Estimate benefit string
-                        pct = sch["subsidy_percentage"]
-                        amt = sch["subsidy_amount"]
-                        cap = sch["max_assistance_limit"]
-                        b_str = ""
+                        pct = _safe_float(sch.get("subsidy_percentage"))
+                        amt = _safe_float(sch.get("subsidy_amount"))
+                        cap = _safe_float(sch.get("max_assistance_limit"))
+                        benefit_parts = []
                         if pct:
-                            b_str += f"{pct}% project cost subsidy"
+                            benefit_parts.append(f"{pct:g}% project cost subsidy")
                         if amt:
-                            b_str += f" (Rs {amt})"
+                            benefit_parts.append(f"Rs {amt:,.0f}")
                         if cap:
-                            b_str += f" [Max assistance Rs {cap}]"
-                        if not b_str:
-                            b_str = "Financial assistance as per department scale of finance"
+                            benefit_parts.append(f"[Max assistance Rs {cap:,.0f}]")
+                        b_str = " ".join(benefit_parts) if benefit_parts else "Financial assistance as per department scale of finance"
 
                         match_obj = SchemeEligibilityMatch(
                             scheme_id=sch["scheme_id"],

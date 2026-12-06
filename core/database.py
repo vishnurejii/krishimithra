@@ -259,10 +259,39 @@ CREATE INDEX IF NOT EXISTS idx_content_doc ON extracted_document_content(documen
 
 import socket
 import time
+import csv
+import io
 import urllib.request
 import urllib.parse
 import json
 from typing import Any, List, Dict, Optional
+
+def parse_pg_array(val: Any) -> List[str]:
+    """Safely converts a PostgreSQL array literal string or list into a clean Python list."""
+    if not val:
+        return []
+    if isinstance(val, (list, tuple)):
+        return [str(x).strip() for x in val if x is not None and str(x).strip()]
+    if isinstance(val, str):
+        v = val.strip()
+        if v.startswith("{") and v.endswith("}"):
+            v = v[1:-1].strip()
+        if not v:
+            return []
+        try:
+            reader = csv.reader(io.StringIO(v))
+            return [x.strip() for x in next(reader) if x.strip()]
+        except Exception:
+            return [x.strip().strip('"') for x in v.split(",") if x.strip()]
+    return [str(val)]
+
+def parse_pg_bool(val: Any) -> bool:
+    """Safely converts PostgreSQL boolean or raw HTTP text ('t'/'f') to Python bool."""
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() in ("t", "true", "1", "yes")
+    return bool(val)
 
 # Neon HTTP API Configuration
 _NEON_HTTP_ENDPOINT = "https://api.c-16.us-east-1.aws.neon.tech/sql"
